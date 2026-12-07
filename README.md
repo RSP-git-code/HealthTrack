@@ -184,6 +184,12 @@ Average severity per day over the last 30 days for `PT-1`.
 
 ![Line chart of PT-1 average daily severity over the last 30 days](docs/output/severity-chart.png)
 
+### Test results: 19 tests passed
+
+Output of `python manage.py test -v 2` (setup lines omitted).
+
+![Test run showing all 19 tests passed](docs/output/test-results.png)
+
 ## 11. Testing
 
 `python manage.py test` - 19 tests covering the patient ID format, ID
