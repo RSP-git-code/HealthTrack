@@ -35,6 +35,10 @@
 
   const url = (pid) => '/api/patients/' + encodeURIComponent(pid) + '/symptoms/';
 
+  // Give up on a request after 10 seconds so the page never waits forever.
+  const TIMEOUT_MS = 10000;
+  const request = (target, options) => fetch(target, { ...options, signal: AbortSignal.timeout(TIMEOUT_MS) });
+
   async function parse(res) {
     try { return await res.json(); } catch (e) { return null; }
   }
@@ -44,7 +48,7 @@
     box.innerHTML = ''; range.textContent = ''; $('trend-state').textContent = ''; show(msg, '', 'info');
     try {
       const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
-      const res = await fetch('/api/patients/' + encodeURIComponent(pid) + '/severity-trend/?tz=' + encodeURIComponent(tz));
+      const res = await request('/api/patients/' + encodeURIComponent(pid) + '/severity-trend/?tz=' + encodeURIComponent(tz));
       const data = await parse(res);
       if (!res.ok) return show(msg, (data && data.error) || 'Could not load the chart (' + res.status + ').', 'error');
       range.textContent = 'Patient ' + data.patient_id + ' · ' + data.start_date + ' to ' + data.end_date;
@@ -61,7 +65,7 @@
     show(tableMsg, 'Loading…', 'info');
     loadTrend(pid);
     try {
-      const res = await fetch(url(pid));
+      const res = await request(url(pid));
       const data = await parse(res);
       if (!res.ok) {
         table.hidden = true;
@@ -136,9 +140,10 @@
 
     submitBtn.disabled = true;
     show(formMsg, 'Saving…', 'info');
+    let sent = false; // once true, a failure no longer proves nothing was saved
     try {
       if (pid.toUpperCase() !== confirmedNewId) {
-        const check = await fetch(url(pid));
+        const check = await request(url(pid));
         const found = await parse(check);
         if (!check.ok) {
           show(formMsg, ((found && found.error) || 'Server error (' + check.status + ').') + ' Entry was not saved.', 'error');
@@ -157,7 +162,8 @@
           return;
         }
       }
-      const res = await fetch(url(pid), {
+      sent = true;
+      const res = await request(url(pid), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCookie('csrftoken') },
         body: JSON.stringify({ symptom_description: desc, severity: parseInt(sevRaw, 10) }),
@@ -167,14 +173,18 @@
         show(formMsg, (data && data.error) || 'Server error (' + res.status + '). Entry was not saved.', 'error');
         return;
       }
-      const savedId = data.symptom.patient_id;
+      // 201 means the entry was created, even if the reply body is unreadable.
+      if (res.status !== 201) throw new Error('Unexpected reply');
+      const savedId = (data && data.symptom && data.symptom.patient_id) || pid.toUpperCase();
       confirmedNewId = '';
       show(formMsg, 'Symptom saved for patient ' + savedId + '.', 'success');
       $('description').value = ''; $('severity').value = '';
       $('view-patient-id').value = savedId;
       await loadLogs(savedId);
     } catch (err) {
-      show(formMsg, 'Network error: could not reach the server. Entry was not saved.', 'error');
+      show(formMsg, sent
+        ? 'Could not confirm the entry was saved. Check the patient log before retrying.'
+        : 'Network error: could not reach the server. Entry was not saved.', 'error');
     } finally {
       submitBtn.disabled = false;
     }
