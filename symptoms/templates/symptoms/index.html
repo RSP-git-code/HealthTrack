@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HealthTrack</title>
+  {% load static %}
+  <link rel="stylesheet" href="{% static 'symptoms/style.css' %}?v=12">
+</head>
+<body>
+  <header><h1>HealthTrack</h1></header>
+  <main>
+    <section class="card">
+      <h2>Log a symptom</h2>
+      <form id="symptom-form" novalidate>
+        <label>Patient ID
+          <input id="patient-id" name="patient_id" type="text" maxlength="64" placeholder="e.g. PT-1" autocomplete="off" required>
+        </label>
+        <label>Symptom description
+          <textarea id="description" name="description" rows="3" required></textarea>
+        </label>
+        <label>Severity (1&ndash;10)
+          <input id="severity" name="severity" type="number" min="1" max="10" step="1" required>
+        </label>
+        <button id="submit-btn" type="submit">Save symptom</button>
+      </form>
+      <div id="form-message" role="status" aria-live="polite"></div>
+    </section>
+
+    <section class="card">
+      <h2>Patient log</h2>
+      <form id="view-form" class="inline" novalidate>
+        <label>Patient ID
+          <input id="view-patient-id" type="text" maxlength="64" placeholder="e.g. PT-1" autocomplete="off" required>
+        </label>
+        <button type="submit">View logs</button>
+      </form>
+      <div id="table-message" role="status" aria-live="polite"></div>
+      <div class="views">
+        <button type="button" id="show-table" aria-pressed="true">Table</button>
+        <button type="button" id="show-graph" aria-pressed="false">Graph</button>
+      </div>
+      <ul class="legend" aria-label="Severity colours">
+        <li><span class="key mild"></span>Mild (1&ndash;3)</li>
+        <li><span class="key moderate"></span>Moderate (4&ndash;6)</li>
+        <li><span class="key severe"></span>Severe (7&ndash;10)</li>
+      </ul>
+      <div class="table-wrap" id="table-view">
+        <table id="log-table" hidden>
+          <thead><tr><th>Timestamp</th><th>Symptom</th><th>Severity</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div id="trend" hidden>
+        <h3>Average severity, last 30 days</h3>
+        <p id="trend-range"></p>
+        <p id="trend-state"></p>
+        <div id="trend-message" role="status" aria-live="polite"><div class="msg info">Enter a patient ID and click View logs to see the chart.</div></div>
+        <div id="trend-chart"></div>
+        <p class="note">Hover over a point to see the symptoms. Status is based only on reported severity; it is not a medical assessment.</p>
+      </div>
+    </section>
+  </main>
+  <footer>Disclaimer: This is a demo application. All data shown is synthetic demo data, not real patient information.</footer>
+  <script src="{% static 'symptoms/chart.js' %}?v=12"></script>
+  <script src="{% static 'symptoms/app.js' %}?v=12"></script>
+</body>
+</html>
