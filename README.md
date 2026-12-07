@@ -126,6 +126,64 @@ also enforces severity 1-10. The frontend validates first, then shows
 the server's `error` message, or a network/server error message; it only
 shows success after a 201 and then reloads the table from the server.
 
+## Output
+
+Captured from a local run with synthetic data.
+
+### Data model: five logs for one patient
+
+Five entries submitted for `PT-7` are stored and retrieved, each with a
+unique timestamp (shown in local time).
+
+![Patient log table for PT-7 with five entries, latest at the bottom](docs/output/patient-log.png)
+
+### Submit API: success and error messages
+
+Valid entry, `201`:
+
+``` json
+{"message": "Symptom logged successfully.",
+ "symptom": {"id": 181, "patient_id": "PT-7", "symptom_description": "Headache", "severity": 6, "timestamp": "2026-12-07T21:40:00.737034+00:00"}}
+```
+
+Invalid entries, `400`:
+
+| Input | Response |
+|---|---|
+| Empty description | `{"error": "Symptom description is required and must not be blank."}` |
+| Severity `0` | `{"error": "Severity must be between 1 and 10."}` |
+| Severity `11` | `{"error": "Severity must be between 1 and 10."}` |
+
+### Retrieve API: logs in ascending timestamp order
+
+`GET /api/patients/PT-7/symptoms/`, `200`:
+
+``` json
+{"patient_id": "PT-7", "count": 5, "symptoms": [
+  {"id": 181, "patient_id": "PT-7", "symptom_description": "Headache", "severity": 6, "timestamp": "2026-12-07T21:40:00.737034+00:00"},
+  {"id": 182, "patient_id": "PT-7", "symptom_description": "Fever", "severity": 8, "timestamp": "2026-12-07T21:40:01.864308+00:00"},
+  {"id": 183, "patient_id": "PT-7", "symptom_description": "Cough", "severity": 5, "timestamp": "2026-12-07T21:40:02.984227+00:00"},
+  {"id": 184, "patient_id": "PT-7", "symptom_description": "Sore throat", "severity": 4, "timestamp": "2026-12-07T21:40:04.104475+00:00"},
+  {"id": 185, "patient_id": "PT-7", "symptom_description": "Fatigue", "severity": 2, "timestamp": "2026-12-07T21:40:05.238589+00:00"}
+], "suggestions": []}
+```
+
+### Front-end error handling
+
+Invalid input is reported on the form:
+
+![Form showing the error for severity 11](docs/output/validation-error.png)
+
+A network failure is reported and no success is shown:
+
+![Form showing the network error, entry not saved](docs/output/network-error.png)
+
+### Severity trend chart
+
+Average severity per day over the last 30 days for `PT-1`.
+
+![Line chart of PT-1 average daily severity over the last 30 days](docs/output/severity-chart.png)
+
 ## 11. Testing
 
 `python manage.py test` - 19 tests covering the patient ID format, ID
